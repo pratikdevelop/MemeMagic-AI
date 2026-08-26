@@ -1,0 +1,80 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user profile and personalization data.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "humorStyle": { "type": "string", "enum": ["Sarcastic", "Wholesome", "Dark", "Absurdist", "Literal"] },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "memesCreated": { "type": "integer" },
+            "totalLikes": { "type": "integer" },
+            "challengeWins": { "type": "integer" }
+          }
+        }
+      },
+      "required": ["uid", "displayName"]
+    },
+    "Meme": {
+      "title": "Meme",
+      "description": "Represents a created meme.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "dataUrl": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "topText": { "type": "string" },
+        "bottomText": { "type": "string" },
+        "style": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPhoto": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "timestamp": { "type": "number" },
+        "likesCount": { "type": "integer" },
+        "remixCount": { "type": "integer" },
+        "isPublic": { "type": "boolean" },
+        "challengeId": { "type": "string" },
+        "hashtags": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["authorId", "createdAt"]
+    },
+    "Challenge": {
+      "title": "Meme Challenge",
+      "description": "Daily or weekly meme challenges.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "prompt": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["prompt", "startTime", "endTime"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "User profiles."
+    },
+    "/memes/{memeId}": {
+      "schema": "Meme",
+      "description": "Public and private memes."
+    },
+    "/challenges/{challengeId}": {
+      "schema": "Challenge",
+      "description": "Active and past challenges."
+    },
+    "/memes/{memeId}/likes/{userId}": {
+      "schema": { "type": "object", "properties": { "timestamp": { "type": "string" } } },
+      "description": "Likes on a meme."
+    }
+  }
+}

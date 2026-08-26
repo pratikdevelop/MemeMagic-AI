@@ -1,0 +1,5 @@
+{
+  "name": "MemeMagic AI",
+  "description": "AI-powered meme generator that suggests hilarious captions based on image context.",
+  "requestFramePermissions": ["microphone"]
+}

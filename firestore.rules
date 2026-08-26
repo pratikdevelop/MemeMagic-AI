@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.authorId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin') ||
+         (request.auth.token.email == "pratikraut88895@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return ('uid' in data && data.uid == request.auth.uid) &&
+             ('displayName' in data && data.displayName is string) &&
+             (!('photoURL' in data) || data.photoURL is string) &&
+             (!('humorStyle' in data) || data.humorStyle in ['Sarcastic', 'Wholesome', 'Dark', 'Absurdist', 'Literal']) &&
+             (!('stats' in data) || data.stats is map);
+    }
+
+    function isValidMeme(data) {
+      return (('dataUrl' in data && data.dataUrl is string) || ('imageUrl' in data && data.imageUrl is string)) &&
+             ('authorId' in data && data.authorId == request.auth.uid) &&
+             ('createdAt' in data && data.createdAt is timestamp) &&
+             (!('topText' in data) || data.topText is string) &&
+             (!('bottomText' in data) || data.bottomText is string) &&
+             (!('style' in data) || data.style is string) &&
+             (!('authorName' in data) || data.authorName == null || data.authorName is string) &&
+             (!('authorPhoto' in data) || data.authorPhoto == null || data.authorPhoto is string) &&
+             (!('likesCount' in data) || data.likesCount is number) &&
+             (!('remixCount' in data) || data.remixCount is number) &&
+             (!('timestamp' in data) || data.timestamp is number) &&
+             (!('isPublic' in data) || data.isPublic is bool) &&
+             (!('challengeId' in data) || data.challengeId == null || data.challengeId is string) &&
+             (!('hashtags' in data) || data.hashtags is list);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid) && isValidUser(request.resource.data);
+      allow update: if isOwner(uid) && isValidUser(request.resource.data) && 
+                      request.resource.data.uid == resource.data.uid;
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    match /memes/{memeId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidMeme(request.resource.data);
+      allow update: if isAuthenticated() && (
+        // Owner can update
+        (isDocOwner() && isValidMeme(request.resource.data) && 
+         request.resource.data.authorId == resource.data.authorId) ||
+        // Authenticated users can increment/decrement likesCount or remixCount
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount']) &&
+         math.abs(request.resource.data.likesCount - resource.data.get('likesCount', 0)) == 1) ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remixCount']) &&
+         request.resource.data.remixCount == resource.data.get('remixCount', 0) + 1)
+      );
+      allow delete: if isDocOwner() || isAdmin();
+
+      match /likes/{userId} {
+        allow read: if isAuthenticated();
+        allow create, update, delete: if isOwner(userId);
+      }
+    }
+
+    match /challenges/{challengeId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    match /test/{docId} {
+      allow read: if true;
+    }
+  }
+}
